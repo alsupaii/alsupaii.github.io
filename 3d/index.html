@@ -4,22 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>alsupai — Samet Can Oruç</title>
+<meta name="description" content="Samet Can Oruç (alsupai): elektronik ve yazılım projeleri. Masadaki 7 devre kartı, 7 proje.">
+<link rel="icon" href="ikon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#23271a">
 <style>
 @font-face { font-family: "Gochi Hand"; font-display: block; src: url("../fonts/gochi-hand-latin.woff2") format("woff2"); }
 @font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap; src: url("../fonts/manrope-latin-wght-normal.woff2") format("woff2"); }
 @font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap; src: url("../fonts/manrope-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02FF; }
 :root { --ink: #241b16; --accent: #c27f16; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #6f7352; color: var(--ink); font-family: "Manrope", system-ui, sans-serif; overflow: hidden; }
-canvas { display: block; width: 100%; height: 100svh; touch-action: pan-y; }
+html, body { margin: 0; height: 100%; background: #23271a; color: var(--ink); font-family: "Manrope", system-ui, sans-serif; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100svh; touch-action: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .top { position: fixed; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; pointer-events: none; }
-.top a { pointer-events: auto; color: #f1e6cf; text-decoration: none; } /* zeytin duvar üstünde kemik beyazı */
+.top a, .top button { pointer-events: auto; color: #f6eedb; text-decoration: none; text-shadow: 0 0 2px rgba(20,18,8,.6), 0 1px 12px rgba(20,18,8,.8); }
+.top button { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+.top :is(a, button):hover { color: #f3c264; } :focus-visible { outline: 2px solid #e0a53a; outline-offset: 4px; border-radius: 4px; } /* zeytin duvar üstünde kemik beyazı */
 .brand { font: 400 32px/1 "Gochi Hand", cursive; }
 .nav { display: flex; gap: 22px; font-weight: 700; font-size: 14px; }
 .hint { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; padding: 10px 20px; border-radius: 14px; white-space: nowrap;
   background: rgba(251,247,240,.92); box-shadow: 0 8px 30px rgba(40,25,10,.16); /* bulanıklık yok: her karede yeniden hesaplanıyordu */
-  font-size: 13px; transition: opacity .3s; }
+  font-size: 13px; opacity: 0; transition: opacity .45s; }
+.acildi .hint { opacity: 1; } .acildi .hint.gizli { opacity: 0; }
+.top::before { content: ""; position: absolute; inset: 0 0 auto; height: 130px; z-index: -1; pointer-events: none; background: linear-gradient(rgba(18,17,9,.5), transparent); }
+.top { opacity: 0; transition: opacity .8s; z-index: 4; } .acildi .top { opacity: 1; } .detayda .nav { opacity: 0; pointer-events: none; } .nav { transition: opacity .3s; }
+.detay .gosterim { margin: 24px 0; } .gosterim canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #17150f; touch-action: pan-y; } .gosterim figcaption { margin-top: 7px; font-size: 12px; opacity: .65; }
+.olc { position: fixed; left: 16px; top: 64px; z-index: 9; font: 600 12px Consolas, monospace; color: #f1e6cf; background: rgba(0,0,0,.6); padding: 6px 9px; border-radius: 6px; max-width: 70vw; }
+.yedek { overflow: auto; } .yedek :is(canvas, .hint, .sr, .nav [data-isik], .nav a[href^="#"]) { display: none; }
+.duz { max-width: 680px; margin: 0 auto; padding: 110px 24px 80px; color: #f1e6cf; line-height: 1.6; } .duz section { margin-top: 44px; } .duz h2 { margin: 0; font-size: 26px; } .duz small { opacity: .7; } .duz a { color: #f3c264; font-weight: 700; }
+.yuk { grid-auto-flow: row; align-content: center; gap: 46px; } .yuk button { border: 1px solid #8f8064; border-radius: 10px; background: none; color: #f1e6cf; padding: 10px 18px; font: 700 14px "Manrope", sans-serif; cursor: pointer; }
 .hint b { font-weight: 800; font-size: 14px; margin-right: 8px; }
 .card { position: fixed; left: 0; top: 0; width: 320px; padding: 26px 26px 20px; border-radius: 6px; opacity: 0; pointer-events: none; transform: translateX(-10px); transition: opacity .35s, transform .45s cubic-bezier(.2,.8,.2,1);
   background: rgba(252,249,243,.94); /* bulanıklık yok: her karede yeniden hesaplanıyordu */ border: 1px solid rgba(255,255,255,.55);
@@ -33,7 +46,8 @@ canvas { display: block; width: 100%; height: 100svh; touch-action: pan-y; }
 .card dt { font-weight: 800; color: #6b5a4c; } .card dd { margin: 0; }
 .card .geri { display: block; margin-top: 14px; padding: 0; min-height: 0; border: 0; background: none; color: #6b5a4c; font: 800 10.5px "Manrope", sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .card a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; background: var(--ink); color: #fbf7f0; font-weight: 800; font-size: 13.5px; text-decoration: none; }
-.yuk { position: fixed; inset: 0; display: grid; place-items: center; background: #6f7352; font: 400 52px "Gochi Hand", cursive; color: #f1e6cf; transition: opacity .6s; }
+.yuk { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: #171a11; font: 400 52px "Gochi Hand", cursive; color: #f1e6cf; transition: opacity .9s; }
+.yuk span { position: relative; } .yuk span::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: -14px; height: 3px; border-radius: 3px; background: #e0a53a; transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .3s; }
 .yuk.bitti { opacity: 0; pointer-events: none; }
 .detay { position: fixed; top: 0; right: 0; bottom: 0; width: min(580px, 100%); overflow-y: auto; overscroll-behavior: contain; padding: 22px 34px 60px; background: #fbf8f2; box-shadow: -20px 0 60px rgba(30,25,10,.28); transform: translateX(104%); transition: transform .55s cubic-bezier(.2,.8,.2,1); z-index: 5; }
 .detay.on { transform: none; }
@@ -60,24 +74,25 @@ canvas { display: block; width: 100%; height: 100svh; touch-action: pan-y; }
   .detay { padding: 16px 18px 48px; } .detay h1 { font-size: 34px; }
   .top { padding: 14px 16px; } .nav { gap: 14px; font-size: 13px; }
   .hint { white-space: normal; width: calc(100% - 32px); text-align: center; font-size: 12.5px; } .hint b { display: block; margin: 0; }
+  .detay { top: 44%; transform: translateY(104%); } .detay__ust { top: -16px; }
   .card { left: 16px !important; right: 16px; top: auto !important; bottom: 18px; width: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .card, .hint, .yuk, .detay { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .card, .hint, .yuk, .detay, .top { transition: none; } }
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="./">alsupai</a><nav class="nav"><a href="#telearm">İşler</a><a href="https://github.com/alsupaii" target="_blank" rel="noopener">GitHub</a></nav></header>
+<header class="top"><a class="brand" href="./">alsupai</a><nav class="nav"><button type="button" data-isik aria-pressed="false">Gece</button><a href="#telearm">İşler</a><a href="https://github.com/alsupaii" target="_blank" rel="noopener">GitHub</a></nav></header>
 <canvas id="sahne" aria-hidden="true"></canvas>
 <nav class="sr" aria-label="Projeler" data-liste></nav>
-<p class="hint" data-hint><b>Samet Can Oruç</b>Elektronik + yazılım. Duvardaki her devre kartı bir projem, üstüne gel.</p>
-<aside class="card" data-card aria-live="polite"><small data-k></small><h2 data-t></h2><p data-s></p><dl data-d></dl><a data-a href="#">Projeyi aç</a><button class="geri" type="button" data-x>Duvara geri as</button></aside>
+<p class="hint" data-hint><b>Samet Can Oruç</b><span>Elektronik + yazılım.</span> <span data-ipucu></span></p>
+<aside class="card" data-card aria-live="polite"><small data-k></small><h2 data-t></h2><p data-s></p><dl data-d></dl><a data-a href="#">Projeyi aç</a><button class="geri" type="button" data-x>Masaya bırak</button></aside>
 <aside class="detay" data-detay hidden aria-label="Proje ayrıntısı">
   <div class="detay__ust"><button type="button" class="detay__kapat" data-kapat>← Masaya dön</button><span><button type="button" data-onceki></button><button type="button" data-sonraki></button></span></div>
   <small data-dk></small><h1 data-dt></h1><p class="detay__ozet" data-dd></p>
   <a class="detay__gh" data-dl href="#" target="_blank" rel="noopener">GitHub'da kodu aç</a>
   <div data-govde></div>
 </aside>
-<div class="yuk" data-yuk>alsupai</div>
-<script type="module" src="deneme.js"></script>
+<div class="yuk" data-yuk><span>alsupai</span></div>
+<script type="module" src="acilis.js"></script>
 </body>
 </html>
