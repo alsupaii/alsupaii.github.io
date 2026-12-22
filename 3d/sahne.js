@@ -67,15 +67,17 @@ async function yukle() {
 }
 
 // ---------- ekran dokuları ----------
-const tuval = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return { c, g: c.getContext("2d", { willReadFrequently: true }), t }; };
+// Canlı tuvaller düz RGBA8 olarak yüklenir (GPU'dan GPU'ya kopya); sRGB biçimi tarayıcıyı yavaş yola düşürüp kareyi 25-50 ms durduruyordu. Renk dönüşümü gölgelendiricide.
+const tuval = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { alpha: false }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; return { c, g, t }; };
+const ekranM = (t) => { const m = new THREE.MeshBasicMaterial({ map: t }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "vec3 ek = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(ek / 12.92, pow((ek + 0.055) / 1.055, vec3(2.4)), step(0.04045, ek));"); }; m.customProgramCacheKey = () => "ekran"; return m; };
 const EK = tuval(EN, BOY), LP = tuval(512, 320), OL = tuval(512, 256); OL.t.flipY = true; let ekranMalz, lapMalz, ampul = [];
 
 function odaKur(oda, yaziDoku) {
   oda.updateMatrixWorld(true); const duvar = [];
   oda.traverse((o) => {
     if (!o.isMesh) return; let k = o; while (k.parent && k.parent !== oda) k = k.parent; const g = k.name; o.matrixAutoUpdate = false;
-    if (g === "ekran") { ekranMalz = o.material = new THREE.MeshBasicMaterial({ map: EK.t }); return; }
-    if (g === "lapekran") { lapMalz = o.material = new THREE.MeshBasicMaterial({ map: LP.t }); return; }
+    if (g === "ekran") { ekranMalz = o.material = ekranM(EK.t); return; }
+    if (g === "lapekran") { lapMalz = o.material = ekranM(LP.t); return; }
     ["map", "normalMap", "roughnessMap"].forEach((a) => { if (o.material[a]) o.material[a].anisotropy = 8; });
     if (/light/.test(o.material.name)) { o.material.emissive.set("#ffb866"); o.material.emissiveMap = null; ampul.push(o.material); }
     if (o.material.name === "duvar") duvar.push(o); pismis(o.material, g);
@@ -118,7 +120,7 @@ function kartKur(p, i) {
     if (!ad.startsWith("kart")) o.customDepthMaterial = golgeM; // gölge de patlayan parçayla birlikte kalkar
     o.material = malz.get(ad); if (!["kartust", "kartyan"].includes(ad)) o.frustumCulled = false;
   });
-  let oled = null; if (v.oled) { const [x0, y0, x1, y1, z] = v.oled; oled = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * .9, (y1 - y0) * .9), new THREE.MeshBasicMaterial({ map: OL.t })); oled.position.set((x0 + x1) / 2, (y0 + y1) / 2, z + .00012); oled.userData = { i, z: z + .00012 }; ic.add(oled); }
+  let oled = null; if (v.oled) { const [x0, y0, x1, y1, z] = v.oled; oled = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * .9, (y1 - y0) * .9), ekranM(OL.t)); oled.position.set((x0 + x1) / 2, (y0 + y1) / 2, z + .00012); oled.userData = { i, z: z + .00012 }; ic.add(oled); }
   const w = v.w * OLCEK, h = v.h * OLCEK, y = YER[i], ev = { x: y[0], y: MY + .0016 * OLCEK + .0008, z: y[1], rz: y[2] };
   const gm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: "#0d0a05", alphaMap: golgeDoku, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); gm.rotation.set(-Math.PI / 2, 0, ev.rz); gm.renderOrder = 1; scene.add(gm);
   // kâğıt bant etiketi: kartın ön kenarının önünde, masada
@@ -299,7 +301,8 @@ function kare(zaman) {
   if (golge) { if (aktif >= 0) isikKoy(); renderer.shadowMap.needsUpdate = true; }
   const surekli = hareket; // yalnız ardışık hareket karelerinde hız ölçülür; boştaki seyrek çizim yavaşlık sayılmaz
   // canlı ekranlar: 30 kare/sn (düşük kalitede 12); hareket yoksa sahne de bu hızda çizilir
-  const aralik = aktif >= 0 && acikDetay < 0 && aktif !== 1 ? 120 : kaliteN === 2 ? 32 : kaliteN === 1 ? 50 : 160; if ((!reduce && zaman - ekranSon > aralik) || oncekiAktif !== aktif) { ekranSon = zaman; oncekiAktif = aktif; if (acikDetay >= 0 && panelG) { if (panel.scrollTop < 700) gosterimCiz(panelG, acikDetay, yeniZ - panelT0, pf); } else ekranCiz(EK.g, aktif, yeniZ - ekranT0, fare); EK.t.needsUpdate = true; if (aktif === 1 || !OL.hazir) { OL.hazir = 1; oledCiz(OL.g, 512, 256, yeniZ); OL.t.needsUpdate = true; } hareket = true; }
+  const aralik = kaliteN === 2 ? 32 : kaliteN === 1 ? 50 : 160; if ((!reduce && zaman - ekranSon > aralik) || oncekiAktif !== aktif) { const degisti = oncekiAktif !== aktif; ekranSon = zaman; oncekiAktif = aktif; if (acikDetay >= 0 && panelG) { if (panel.scrollTop < 700) gosterimCiz(panelG, acikDetay, yeniZ - panelT0, pf); } else if (aktif < 0 || degisti) { ekranCiz(EK.g, aktif, aktif < 0 ? yeniZ - ekranT0 : 9, fare); EK.t.needsUpdate = true; } // kartta monitör kadraj dışı: proje dosyası bir kez çizilir, sonra donar
+    if (aktif === 1 || !OL.hazir) { OL.hazir = 1; oledCiz(OL.g, 512, 256, yeniZ); OL.t.needsUpdate = true; } hareket = true; }
   if (!hareket) { oncekiSurekli = false; return; } sonKare = zaman;
   kamYaz(); buhar.lookAt(camera.position.x, buhar.position.y, camera.position.z); toz.visible = !reduce && kaliteN > 0; buhar.visible = !reduce; scene.updateMatrixWorld(); kartYeri();
   const o = aktif >= 0 ? raf[aktif].g.position : null; isleme.ciz(scene, { odak: o ? camera.position.distanceTo(o) : 1.9, bulanik: kam.bul * .95, gece: U.uGece.value, poz: ara(1.12, 1.42 - kam.yak * .62, U.uGece.value), zaman: reduce ? 0 : yeniZ });
