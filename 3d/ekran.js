@@ -1,6 +1,6 @@
 // 32" ekranın canlı içeriği: solda proje dosyası, sağda o projenin çalışan küçük gösterimi.
 // Gösterimler örnek veriyle çizilir; ekranda "örnek" yazar.
-import { P } from "./projeler.js";
+import { P } from "./projeler.js?v=e9d3d7f0";
 export const EN = 1280, BOY = 720;
 const R = { zemin: "#17150f", ust: "#211d15", cizgi: "#3a3325", soluk: "#8f8064", yazi: "#e6dcc6", altin: "#e0a53a", yesil: "#b5c47e", kiremit: "#c9743c", petrol: "#5fa3a0" };
 const MONO = 'Consolas, "SF Mono", Menlo, monospace', X0 = 640, Y0 = 92, W = 592, H = 560;
@@ -92,18 +92,35 @@ function sofra(g, t) {
   TARIF.forEach((m, i) => { const y = Y0 + 130 + i * 72, v = m[1] * k; yaz(g, m[0], X0 + 28, y, R.yazi, "500 22px"); g.fillStyle = R.ust; g.fillRect(X0 + 190, y - 18, 250, 20); g.fillStyle = i % 2 ? R.kiremit : R.altin; g.fillRect(X0 + 190, y - 18, 250 * Math.min(1, k / 6) * (1 - i * .13), 20); yaz(g, (m[2] === "adet" ? Math.ceil(v) : Math.round(v)) + " " + m[2], X0 + W - 28, y, R.yesil, "600 22px", "right"); });
   yaz(g, "→ sepete eklendi", X0 + 28, Y0 + H - 30, q === 1 ? R.yesil : R.ust, "600 22px");
 }
-// Boşta: 7 projenin listesi + osiloskop çizgisi
+// Aviyonik: benzetilmiş uçuş; iki basınç sensörü, ivme ve LoRa paketleri
+const UC = 16, EV = [[1.5, "rampa"], [4, "motor yanıyor"], [9, "süzülme"], [15, "iniş"], [16, "yerde"]];
+const gur = (i) => (Math.sin(i * 127.1) * 43758.5 % 1);
+const irt = (t) => t < 1.5 ? 0 : t < 4 ? .333 * ((t - 1.5) / 2.5) ** 2 : t < 9 ? 1 - .02667 * (9 - t) ** 2 : t < 15 ? 1 - (t - 9) / 6 : 0;
+const ivm = (t) => t < 1.5 ? .08 : t < 4 ? .82 + Math.sin(t * 40) * .06 : t < 9 ? -.24 + Math.sin(t * 13) * .02 : t < 15 ? .1 + Math.sin(t * 9) * .07 : .08;
+function aviyonik(g, t) {
+  const s = t % UC, e = EV.findIndex((x) => s < x[0]), gx = X0 + 62, gw = W - 92, gy = Y0 + 70, gh = 236, X = (z) => gx + z / UC * gw, Y = (v) => gy + gh - v * (gh - 16);
+  yaz(g, EV[e][1], X0 + 24, Y0 + 40, R.altin, "600 24px"); yaz(g, "simülasyon", X0 + W - 24, Y0 + 40, R.soluk, "500 18px", "right");
+  for (let i = 0; i < 4; i++) cizgi(g, [[gx, Y(i / 3)], [gx + gw, Y(i / 3)]], "#262116", 1); cizgi(g, [[gx, gy], [gx, gy + gh], [gx + gw, gy + gh]], R.soluk, 2); yaz(g, "h", X0 + 30, gy + 16, R.soluk, "500 18px"); yaz(g, "t", gx + gw - 8, gy + gh + 22, R.soluk, "500 18px");
+  const tam = [], a = [], b = []; for (let i = 0; i <= 160; i++) { const z = i / 160 * UC; tam.push([X(z), Y(irt(z))]); if (z <= s) { a.push([X(z), Y(irt(z)) + gur(i) * 2.4]); b.push([X(z), Y(irt(z)) + 9 + gur(i + 300) * 2.4]); } }
+  g.setLineDash([3, 8]); cizgi(g, tam, R.cizgi, 2); g.setLineDash([]); if (a.length > 1) { cizgi(g, b, R.petrol, 3); cizgi(g, a, R.altin, 3); }
+  const y = Math.atan2(Y(irt(s + .1)) - Y(irt(s)), X(s + .1) - X(s)), inis = s > 9 && s < 15; g.save(); g.translate(X(s), Y(irt(s)) - 4); if (inis) { g.strokeStyle = R.yazi; g.lineWidth = 2; g.beginPath(); g.arc(0, -40, 20, Math.PI, 0); g.closePath(); g.moveTo(-20, -40); g.lineTo(0, -14); g.lineTo(20, -40); g.stroke(); } else g.rotate(s < 1.5 || s >= 15 ? 0 : y + Math.PI / 2);
+  if (s > 1.5 && s < 4) { g.fillStyle = R.kiremit; g.beginPath(); g.moveTo(-5, 14); g.lineTo(0, 30 + Math.sin(t * 50) * 6); g.lineTo(5, 14); g.fill(); } g.fillStyle = R.yazi; g.beginPath(); g.moveTo(0, -20); g.quadraticCurveTo(8, -8, 6, 14); g.lineTo(-6, 14); g.quadraticCurveTo(-8, -8, 0, -20); g.fill(); g.restore();
+  yaz(g, "MS5611", gx + 16, gy + 20, R.altin, "500 17px"); yaz(g, "BMP390L", gx + 96, gy + 20, R.petrol, "500 17px");
+  const iy = Y0 + 392, n = []; for (let i = 0; i <= 150; i++) { const z = s - (150 - i) * .02; n.push([gx + i / 150 * gw, iy - (z < 0 ? .08 : ivm(z)) * 48]); } cizgi(g, [[gx, iy], [gx + gw, iy]], R.cizgi, 1); cizgi(g, n, R.yesil, 2.5); yaz(g, "a", X0 + 30, iy + 6, R.soluk, "500 18px"); yaz(g, "BMI088", gx + gw, iy + 34, R.yesil, "500 17px", "right");
+  [["E22-400", .9, 0], ["E22-900", 1.4, .5]].forEach((k, i) => { const ly = Y0 + 462 + i * 48, x0 = X0 + 140, x1 = X0 + W - 110; yaz(g, k[0], X0 + 30, ly + 6, R.yazi, "500 19px"); cizgi(g, [[x0, ly], [x1, ly]], R.cizgi, 2); for (let q = 0; q < 3; q++) { const f = (t * k[1] * .4 + q / 3 + k[2]) % 1; g.fillStyle = i ? R.kiremit : R.altin; g.fillRect(x0 + f * (x1 - x0) - 9, ly - 6, 18, 12); } yaz(g, "yer", X0 + W - 28, ly + 6, R.soluk, "500 19px", "right"); });
+}
+// Boşta: 8 projenin listesi + osiloskop çizgisi
 function bosta(g, t) {
   const n = [], cy = Y0 + 230; for (let i = 0; i <= 14; i++) cizgi(g, [[X0 + 20 + i * 39.4, Y0 + 50], [X0 + 20 + i * 39.4, Y0 + 410]], "#262116", 1); for (let i = 0; i <= 9; i++) cizgi(g, [[X0 + 20, Y0 + 50 + i * 40], [X0 + W - 20, Y0 + 50 + i * 40]], "#262116", 1);
   for (let i = 0; i <= 220; i++) { const u = i / 220, z = Math.sin(u * Math.PI) ** 2; n.push([X0 + 20 + u * (W - 40), cy - z * (Math.sin(u * 26 - t * 3.2) * 78 + Math.sin(u * 61 + t * 2.1) * 34 * Math.sin(t * .7))]); } cizgi(g, n, R.altin, 3);
   yaz(g, "CH1  1 V/böl", X0 + 24, Y0 + 446, R.altin, "500 18px"); yaz(g, "bir karta gel", X0 + 24, Y0 + 510, R.soluk, "500 20px");
 }
-// Boştayken ekran 7 projeyi sırayla oynatır; ilk 5 saniye osiloskop görünür
-const TUR = 7, turda = (t) => t < 5 || reduce ? -1 : Math.floor((t - 5) / TUR) % 7;
+// Boştayken ekran 8 projeyi sırayla oynatır; ilk 5 saniye osiloskop görünür
+const TUR = 7, turda = (t) => t < 5 || reduce ? -1 : Math.floor((t - 5) / TUR) % P.length;
 export function gosterimCiz(g, i, t, f) { // ayrıntı panelindeki tuval: 1184x1120
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.fillStyle = R.zemin; g.fillRect(0, 0, W * 2, H * 2); g.setTransform(2, 0, 0, 2, -X0 * 2, -Y0 * 2); g.save(); DEMO[P[i].id](g, t + 1, f); g.restore();
 }
-const DEMO = { telearm, spotify, ev, tab, nilm, robot, sofra };
+const DEMO = { telearm, spotify, ev, tab, nilm, robot, sofra, aviyonik };
 function sar(g, m, en) { const s = [""]; m.split(" ").forEach((k) => { if (g.measureText(s[s.length - 1] + " " + k).width > en) s.push(k); else s[s.length - 1] += (s[s.length - 1] ? " " : "") + k; }); return s; }
 
 // i: proje sırası (-1 boşta), t: saniye (seçimden beri), f: fare {x,y: -1..1, var}
@@ -111,7 +128,7 @@ export function ekranCiz(g, i, t, f) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.fillStyle = R.zemin; g.fillRect(0, 0, EN, BOY); g.fillStyle = R.ust; g.fillRect(0, 0, EN, 48); g.fillRect(0, 48, 62, BOY); g.fillStyle = R.cizgi; g.fillRect(X0 - 22, 72, 2, BOY - 110);
   const p = P[i]; g.fillStyle = R.zemin; g.fillRect(62, 0, 330, 48); g.fillStyle = R.altin; g.fillRect(62, 0, 330, 3); yaz(g, p ? "projeler/" + p.id + ".md" : "masa.md", 84, 31, R.yazi, "500 19px"); yaz(g, p ? "canlı · örnek veri" : "alsupai", EN - 26, 31, R.soluk, "500 18px", "right");
   const s = []; g.font = "500 21px " + MONO;
-  if (!p) { s.push([R.altin, "# alsupai / Samet Can Oruç"], [R.yazi, "Elektronik + yazılım."], null, [R.soluk, "// masadaki 7 kart = 7 projem"], null); P.forEach((q, k) => s.push([k === turda(t) ? R.altin : R.yesil, (k === turda(t) ? "> [" : "- [") + String(k + 1).padStart(2, "0") + "] " + q.title])); }
+  if (!p) { s.push([R.altin, "# alsupai / Samet Can Oruç"], [R.yazi, "Elektronik + yazılım."], null, [R.soluk, "// masadaki " + P.length + " kart = " + P.length + " projem"], null); P.forEach((q, k) => s.push([k === turda(t) ? R.altin : R.yesil, (k === turda(t) ? "> [" : "- [") + String(k + 1).padStart(2, "0") + "] " + q.title])); }
   else { s.push([R.altin, "# " + p.title]); sar(g, p.spoiler, 490).forEach((m) => s.push([R.yazi, m])); s.push(null, [R.soluk, "tür:    " + p.year], [R.soluk, "teknik:"]); p.tags.slice(0, 5).forEach((m) => s.push([R.yesil, "  - " + m])); s.push(null, [R.kiremit, "> tıkla: projeyi aç"]); }
   for (let k = 0; k < 18; k++) yaz(g, String(k + 1).padStart(2, " "), 20, 92 + k * 34, "#5e533e", "500 18px");
   let harf = reduce ? 1e9 : Math.floor(t * 95), son = [84, 92];

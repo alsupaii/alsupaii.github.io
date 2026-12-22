@@ -1,22 +1,22 @@
 // alsupai masa sahnesi v2. Birimler metre.
 // Oda Blender'da kurulur; ışığı (gündüz + gece) Cycles ile dokuya pişirilir (3d-kaynak/). Burada yalnız karıştırılır.
-// 7 kart gerçek KiCad çıktısıdır: hareket ederler, bu yüzden ortam küresi + tek anahtar ışıkla aydınlanırlar.
+// 8 kart gerçek KiCad çıktısıdır: hareket ederler, bu yüzden ortam küresi + tek anahtar ışıkla aydınlanırlar.
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/addons/GLTFLoader.js";
 import { HDRLoader } from "./vendor/addons/HDRLoader.js";
 import { MeshoptDecoder } from "./vendor/addons/meshopt_decoder.module.js";
-import { islemeKur } from "./isleme.js";
-import { ekranCiz, oledCiz, gosterimCiz, EN, BOY } from "./ekran.js";
-import { P } from "./projeler.js";
-import { DETAY } from "./detay.js";
+import { islemeKur } from "./isleme.js?v=e9d3d7f0";
+import { ekranCiz, oledCiz, gosterimCiz, EN, BOY } from "./ekran.js?v=e9d3d7f0";
+import { P } from "./projeler.js?v=e9d3d7f0";
+import { DETAY } from "./detay.js?v=e9d3d7f0";
 
 const SORGU = new URLSearchParams(location.search), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, dokunmatik = matchMedia("(pointer: coarse)").matches;
 const $ = (s, k) => (k || document).querySelector(s), kis = THREE.MathUtils.clamp, ara = THREE.MathUtils.lerp, yum = (t) => t * t * (3 - 2 * t), V = (x, y, z) => new THREE.Vector3(x, y, z);
-const MY = 0.75, OLCEK = 2.1; // masa yüksekliği; kartlar gerçek boyun 2,1 katı (okunsun diye)
+const MY = 0.75, OLCEKLER = { aviyonik: 1.55 }; // masa yüksekliği; kartlar gerçek boyun 2,1 katı (okunsun diye), en büyük kart 1,55
 const KOLTUK = { px: .36, py: 1.27, pz: 2.25, lx: .03, ly: 1.13, lz: .2, fov: 42 }, GENIS = { px: .1, py: 1.98, pz: 4.3, lx: .1, ly: 1.9, lz: 0, fov: 46 };
-const YER = [[-.58, .96, .14], [-.5, .67, -.16], [-.2, .455, .05], [.07, .46, -.09], [.32, .45, .1], [.6, .45, -.07], [.88, .36, .12]];
+const YER = [[-.58, .96, .14], [-.5, .67, -.16], [-.225, .455, .05], [.012, .46, -.08], [.187, .45, .08], [.385, .45, -.06], [.627, .445, .07], [.885, .385, -.08]];
 
-const canvas = $("#sahne"), yuk = $("[data-yuk]");
+const N = P.length, canvas = $("#sahne"), yuk = $("[data-yuk]");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false });
 renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .02, 40), isleme = islemeKur(renderer, camera);
@@ -56,12 +56,12 @@ const ISIK = { gunduz: {}, gece: {} }, ORTAM = {}, kartVeri = {};
 async function yukle() {
   const isler = [];
   for (const m of ["gunduz", "gece"]) {
-    for (const g of ["oda", "masa", "esya"]) isler.push(dokuYukle(`oda/isik-${m}-${g}.webp`).then((t) => { t.anisotropy = 4; ISIK[m][g] = t; }));
-    isler.push(say(hl.loadAsync(`oda/ortam-${m}.hdr`)).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); ORTAM[m] = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); }));
+    for (const g of ["oda", "masa", "esya"]) isler.push(dokuYukle(`oda/isik-${m}-${g}.webp?v=e9d3d7f0`).then((t) => { t.anisotropy = 4; ISIK[m][g] = t; }));
+    isler.push(say(hl.loadAsync(`oda/ortam-${m}.hdr?v=e9d3d7f0`)).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); ORTAM[m] = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); }));
   }
-  const oda = glb("oda/oda.glb"), yazi = dokuYukle("oda/yazi.webp", false, true), meta = fetch("kart2/kartlar.json").then((r) => r.json());
+  const oda = glb("oda/oda.glb?v=e9d3d7f0"), yazi = dokuYukle("oda/yazi.webp?v=e9d3d7f0", false, true), meta = fetch("kart2/kartlar.json?v=e9d3d7f0").then((r) => r.json());
   const K = dokunmatik ? "-k" : ""; // telefonda yarım boy doku: bellek dörtte bire iner
-  P.forEach((p) => { const v = kartVeri[p.id] = {}; isler.push(glb(`kart2/${p.id}.glb`).then((g) => { v.g = g; }), dokuYukle(`kart2/${p.id}-renk${K}.webp`, true).then((t) => { v.renk = t; }), dokuYukle(`kart2/${p.id}-veri${K}.webp`).then((t) => { v.veri = t; }), dokuYukle(`kart2/${p.id}-akim${K}.webp`).then((t) => { v.akim = t; })); });
+  P.forEach((p) => { const v = kartVeri[p.id] = {}; isler.push(glb(`kart2/${p.id}.glb?v=e9d3d7f0`).then((g) => { v.g = g; }), dokuYukle(`kart2/${p.id}-renk${K}.webp?v=e9d3d7f0`, true).then((t) => { v.renk = t; }), dokuYukle(`kart2/${p.id}-veri${K}.webp?v=e9d3d7f0`).then((t) => { v.veri = t; }), dokuYukle(`kart2/${p.id}-akim${K}.webp?v=e9d3d7f0`).then((t) => { v.akim = t; })); });
   const fontlar = Promise.all(['400 100px "Gochi Hand"', '800 40px "Manrope"', '700 40px "Manrope"'].map((f) => document.fonts.load(f, "alsupai ışğ")));
   await Promise.all([...isler, fontlar]); const m = await meta; P.forEach((p) => Object.assign(kartVeri[p.id], m[p.id])); return [await oda, await yazi];
 }
@@ -99,6 +99,7 @@ let raf = [], vurulan = [];
 const golgeDoku = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 128, 128); g.filter = "blur(7px)"; g.fillStyle = "#fff"; g.fillRect(25, 25, 78, 78); return new THREE.CanvasTexture(c); })();
 const PATLA = "#include <begin_vertex>\n float pt = clamp(uPatla * 1.6 - uv.x * 0.6, 0.0, 1.0); transformed.z += pt * pt * (3.0 - 2.0 * pt) * (1.0 - uv.y) * uBoy;";
 function kartKur(p, i) {
+  const OLCEK = OLCEKLER[p.id] || 2.1;
   const v = kartVeri[p.id], u = { uPatla: { value: 0 }, uBoy: { value: .062 }, uAkim: { value: 0 }, uZaman: U.uZaman, uAc: U.uAc, akim: { value: v.akim } }, ic = new THREE.Group(), g = new THREE.Group(), malz = new Map(), golgeM = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); golgeM.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uPatla, uBoy;").replace("#include <begin_vertex>", PATLA); }; golgeM.customProgramCacheKey = () => "parcaGolge"; let ledM = null; v.g.updateMatrixWorld(true); v.g.traverse((o) => { if (o.isMesh && !o.material.name.startsWith("kart")) u.uBoy.value = .062 / o.getWorldScale(V()).z; }); // sıkıştırılmış ağda köşeler ölçekli saklanır
   ic.scale.setScalar(OLCEK); ic.add(v.g); g.add(ic);
   v.g.traverse((o) => {
@@ -126,7 +127,7 @@ function kartKur(p, i) {
   // kâğıt bant etiketi: kartın ön kenarının önünde, masada
   const B = document.createElement("canvas"); B.width = 512; B.height = 112; const b = B.getContext("2d"); b.fillStyle = "#fff3d2"; b.beginPath(); b.moveTo(6, 8); for (let x = 6; x <= 506; x += 14) b.lineTo(x, 6 + (x * 7 % 5)); for (let yy = 8; yy <= 104; yy += 12) b.lineTo(506 - (yy * 5 % 7), yy); for (let x = 506; x >= 6; x -= 14) b.lineTo(x, 104 + (x * 5 % 5)); for (let yy = 104; yy >= 8; yy -= 12) b.lineTo(6 + (yy * 3 % 7), yy); b.closePath(); b.fill();
   b.fillStyle = "#1c1510"; b.textBaseline = "middle"; b.font = '800 72px "Manrope"'; b.fillText(String(i + 1).padStart(2, "0"), 30, 58); let fs = 64; do { b.font = `700 ${fs}px "Manrope"`; fs -= 2; } while (b.measureText(p.short).width > 350); b.fillText(p.short, 140, 60);
-  const bt = new THREE.CanvasTexture(B); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 8; const bw = .142, bant = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw * 112 / 512), new THREE.MeshStandardMaterial({ map: bt, transparent: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -3 })), eg = [.03, -.02, .015, -.03, .02, -.012, .026][i];
+  const bt = new THREE.CanvasTexture(B); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 8; const bw = .142, bant = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw * 112 / 512), new THREE.MeshStandardMaterial({ map: bt, transparent: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -3 })), eg = [.03, -.02, .015, -.03, .02, -.012, .026, -.018][i];
   const lx = -w / 2 + bw / 2 + .004, ly = -h / 2 - .026; bant.rotation.set(-Math.PI / 2, 0, ev.rz + eg); bant.position.set(ev.x + lx * Math.cos(ev.rz) - ly * Math.sin(ev.rz), MY + .0006, ev.z - (lx * Math.sin(ev.rz) + ly * Math.cos(ev.rz))); bant.userData.i = i; bant.renderOrder = 2; scene.add(bant);
   scene.add(g); return { g, ic, u, w, h, ev, gm, bant, oled, ledM, kalk: 0, hiz: 0, ay: 0, dagit: reduce ? 1 : 0, tx: 0, ty: 0, sx: 0, sy: 0 };
 }
@@ -203,7 +204,7 @@ function ac(i) {
   [["Tür", p.year], ["Teknik", p.tags.slice(0, 3).join(", ")], ["Not", p.meta], ["Kart", KARTNOT(p)]].forEach((s) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = s[0]; dd.textContent = s[1]; dl.append(dt, dd); });
   $("[data-a]", kart).href = "#" + p.id; kart.classList.add("on"); ipucu.classList.add("gizli"); canvas.style.cursor = "pointer";
 }
-const KARTNOT = (p) => p.id === "nilm" ? "Kendi KiCad tasarımım" : "Temsili çizim, üretilmedi";
+const KARTNOT = (p) => p.id === "nilm" || p.id === "aviyonik" ? "Kendi KiCad tasarımım" : "Temsili çizim, üretilmedi";
 let kapat = 0; const kapatPlanla = () => { clearTimeout(kapat); kapat = setTimeout(() => { if (acikDetay < 0) ac(-1); }, 280); }, kapatIptal = () => clearTimeout(kapat);
 const sonFare = { x: -1, y: -1 }, oynadi = (e) => Math.abs(e.clientX - sonFare.x) + Math.abs(e.clientY - sonFare.y) > .5;
 addEventListener("pointermove", (e) => { fare.x = e.clientX / innerWidth * 2 - 1; fare.y = 1 - e.clientY / innerHeight * 2; if (e.pointerType === "mouse") fare.var = true; }, { passive: true });
@@ -230,15 +231,15 @@ canvas.addEventListener("pointerup", (e) => {
 canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && aktif >= 0 && !kart.matches(":hover")) kapatPlanla(); });
 addEventListener("keydown", (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || !hazir) return; if (giris) girisBitir(); const ok = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-  if (acikDetay >= 0) { if (e.key === "Escape") detayKapat(); else if (ok) detayAc((acikDetay + ok + 7) % 7, true); return; }
-  if (e.key === "Escape") ac(-1); else if (ok) ac(aktif < 0 ? (ok > 0 ? 0 : 6) : (aktif + ok + 7) % 7); else if (e.key === "Enter" && aktif >= 0 && (document.activeElement === document.body)) detayAc(aktif);
+  if (acikDetay >= 0) { if (e.key === "Escape") detayKapat(); else if (ok) detayAc((acikDetay + ok + N) % N, true); return; }
+  if (e.key === "Escape") ac(-1); else if (ok) ac(aktif < 0 ? (ok > 0 ? 0 : N - 1) : (aktif + ok + N) % N); else if (e.key === "Enter" && aktif >= 0 && (document.activeElement === document.body)) detayAc(aktif);
 });
 
 // ---------- proje ayrıntısı ----------
 let bizAcdik = false, patHedef = 0, panelG = null, panelT0 = 0; const pf = { x: 0, y: 0, var: false };
 const el = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin != null) e.textContent = metin; return e; }, bolum = (b, ic) => { const s = el("section"); s.append(el("h3", null, b), ic); return s; }, liste2 = (d) => { const u = el("ul"); d.forEach((x) => u.append(el("li", null, x))); return u; };
 function detayDoldur(i) {
-  const p = P[i], d = DETAY[i], govde = $("[data-govde]", panel); $("[data-dk]", panel).textContent = "KART " + String(i + 1).padStart(2, "0") + " / 07 · " + p.meta; $("[data-dt]", panel).textContent = p.title; $("[data-dd]", panel).textContent = d.desc;
+  const p = P[i], d = DETAY[i], govde = $("[data-govde]", panel); $("[data-dk]", panel).textContent = "KART " + String(i + 1).padStart(2, "0") + " / " + String(N).padStart(2, "0") + " · " + p.meta; $("[data-dt]", panel).textContent = p.title; $("[data-dd]", panel).textContent = d.desc;
   const gh = $("[data-dl]", panel); gh.hidden = !d.link; if (d.link) gh.href = d.link; govde.textContent = "";
   const gc = el("canvas"); gc.width = 1184; gc.height = 1120; gc.setAttribute("role", "img"); gc.setAttribute("aria-label", p.title + " canlı gösterimi"); const gk = el("figure", "gosterim"); gk.append(gc, el("figcaption", null, "Canlı gösterim, örnek veriyle çizilir.")); govde.append(gk); panelG = gc.getContext("2d"); panelT0 = U.uZaman.value; gosterimCiz(panelG, i, reduce ? 6 : 0, pf);
   gc.addEventListener("pointermove", (e) => { const r = gc.getBoundingClientRect(); pf.x = (e.clientX - r.left) / r.width * 2 - 1; pf.y = 1 - (e.clientY - r.top) / r.height * 2; pf.var = true; }); gc.addEventListener("pointerleave", () => { pf.var = false; });
@@ -247,7 +248,7 @@ function detayDoldur(i) {
   if (d.specs.length) { const dl = el("dl"); d.specs.concat([["Masadaki kart", KARTNOT(p)]]).forEach((x) => dl.append(el("dt", null, x[0]), el("dd", null, x[1]))); govde.append(bolum("Teknik", dl)); }
   if (d.gallery.length) { const g = el("div", "galeri"); d.gallery.forEach((x) => { const src = "../img/proje/" + p.id + "/" + x[0], a = el("a"); a.href = src; a.target = "_blank"; a.rel = "noopener"; const im = el("img"); im.src = src; im.alt = x[1]; im.loading = "lazy"; const fc = el("figure"); fc.append(im, el("figcaption", null, x[1])); a.append(fc); g.append(a); }); govde.append(bolum("Fotoğraflar ve şemalar", g)); }
   if (d.lessons.length) govde.append(bolum("Zor kısımlar ve dersler", liste2(d.lessons)));
-  $("[data-onceki]", panel).textContent = "← " + P[(i + 6) % 7].short; $("[data-sonraki]", panel).textContent = P[(i + 1) % 7].short + " →"; document.title = p.title + " | alsupai";
+  $("[data-onceki]", panel).textContent = "← " + P[(i + N - 1) % N].short; $("[data-sonraki]", panel).textContent = P[(i + 1) % N].short + " →"; document.title = p.title + " | alsupai";
 }
 function detayGoster(i) {
   if (giris) girisBitir(); acikDetay = i; patHedef = 0; detayDoldur(i); if (aktif === i) hedefKur(); else ac(i); hedefKur(); raf.forEach((r) => { r.tx = r.ty = 0; }); kart.classList.remove("on"); document.body.classList.add("detayda");
@@ -259,7 +260,7 @@ function detayGizle() { if (acikDetay < 0) return; raf.forEach((r) => { r.tx = r
 function detayKapat() { if (bizAcdik) { bizAcdik = false; history.back(); } else { history.replaceState(null, "", location.pathname + location.search); detayGizle(); } }
 function yol() { const i = P.findIndex((p) => "#" + p.id === location.hash); if (i >= 0) detayGoster(i); else { bizAcdik = false; detayGizle(); } }
 addEventListener("popstate", () => hazir && yol()); addEventListener("hashchange", () => hazir && yol());
-$("[data-kapat]", panel).addEventListener("click", detayKapat); $("[data-onceki]", panel).addEventListener("click", () => detayAc((acikDetay + 6) % 7, true)); $("[data-sonraki]", panel).addEventListener("click", () => detayAc((acikDetay + 1) % 7, true)); $("[data-a]", kart).addEventListener("click", (e) => { e.preventDefault(); if (aktif >= 0) detayAc(aktif); });
+$("[data-kapat]", panel).addEventListener("click", detayKapat); $("[data-onceki]", panel).addEventListener("click", () => detayAc((acikDetay + N - 1) % N, true)); $("[data-sonraki]", panel).addEventListener("click", () => detayAc((acikDetay + 1) % N, true)); $("[data-a]", kart).addEventListener("click", (e) => { e.preventDefault(); if (aktif >= 0) detayAc(aktif); });
 const liste = $("[data-liste]"); P.forEach((p, i) => { const a = el("a", null, p.title + ": " + p.spoiler); a.href = "#" + p.id; a.addEventListener("focus", () => { if (hazir && !giris && acikDetay < 0) ac(i); }); liste.append(a); });
 
 const kn = V();
