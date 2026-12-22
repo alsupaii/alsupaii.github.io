@@ -47,7 +47,7 @@ export function islemeKur(renderer, camera) {
     const dof = yari && a.bulanik > .02; [bokeh, son].forEach((m) => { const u = m.uniforms; u.derin.value = ana.depthTexture; u.odak.value = a.odak; u.guc.value = a.bulanik; u.yakin.value = camera.near; u.uzak.value = camera.far; });
     if (dof) { bokeh.uniforms.t.value = ana.texture; pas(bokeh, yari); yumusat.uniforms.t.value = yari.texture; yumusat.uniforms.px.value.set(1 / yari.width, 1 / yari.height); pas(yumusat, yari2); }
     if (mip.length) {
-      kucult.uniforms.esik.value = 1.9 - a.gece * .8;
+      kucult.uniforms.esik.value = 1.9 + a.gece * .6;
       mip.forEach((m, i) => { const k = i ? mip[i - 1] : ana; kucult.uniforms.t.value = k.texture; kucult.uniforms.px.value.set(1 / k.width, 1 / k.height); kucult.uniforms.ilk.value = i ? 0 : 1; pas(kucult, m); });
       for (let i = mip.length - 1; i > 0; i--) { buyut.uniforms.t.value = mip[i].texture; buyut.uniforms.px.value.set(1 / mip[i].width, 1 / mip[i].height); pas(buyut, mip[i - 1]); }
     }

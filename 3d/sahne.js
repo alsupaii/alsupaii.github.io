@@ -49,7 +49,8 @@ function pismis(m, g) {
 const gl_ = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), hl = new HDRLoader(); let yuklenen = 0, toplam = 0;
 const say = (p) => { toplam++; return p.then((v) => { yuklenen++; yuk.style.setProperty("--p", yuklenen / toplam); return v; }); };
 // görüntü arka planda çözülür (createImageBitmap); ana iş parçacığı takılmaz
-const bitmap = async (yol, ters) => { const y = await fetch(yol); if (!y.ok) throw new Error(yol + " " + y.status); const t = new THREE.Texture(await createImageBitmap(await y.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none", imageOrientation: ters ? "flipY" : "from-image" })); t.needsUpdate = true; return t; };
+const coz = async (b, ters) => { try { return await createImageBitmap(b, Object.assign({ colorSpaceConversion: "none", premultiplyAlpha: "none" }, ters ? { imageOrientation: "flipY" } : {})); } catch (e) { const i = await createImageBitmap(b); if (!ters) return i; const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = i.width; c.height = i.height; g.translate(0, c.height); g.scale(1, -1); g.drawImage(i, 0, 0); return c; } }; // eski tarayıcı seçenekleri tanımazsa sade yol
+const bitmap = async (yol, ters) => { const y = await fetch(yol); if (!y.ok) throw new Error(yol + " " + y.status); const t = new THREE.Texture(await coz(await y.blob(), ters)); t.needsUpdate = true; return t; };
 const dokuYukle = (yol, srgb, ters) => say(bitmap(yol, ters)).then((t) => { t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }), glb = (yol) => say(gl_.loadAsync(yol)).then((g) => g.scene);
 const ISIK = { gunduz: {}, gece: {} }, ORTAM = {}, kartVeri = {};
 async function yukle() {
@@ -59,7 +60,8 @@ async function yukle() {
     isler.push(say(hl.loadAsync(`oda/ortam-${m}.hdr`)).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); ORTAM[m] = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); }));
   }
   const oda = glb("oda/oda.glb"), yazi = dokuYukle("oda/yazi.webp", false, true), meta = fetch("kart2/kartlar.json").then((r) => r.json());
-  P.forEach((p) => { const v = kartVeri[p.id] = {}; isler.push(glb(`kart2/${p.id}.glb`).then((g) => { v.g = g; }), dokuYukle(`kart2/${p.id}-renk.webp`, true).then((t) => { v.renk = t; }), dokuYukle(`kart2/${p.id}-veri.webp`).then((t) => { v.veri = t; }), dokuYukle(`kart2/${p.id}-akim.webp`).then((t) => { v.akim = t; })); });
+  const K = dokunmatik ? "-k" : ""; // telefonda yarım boy doku: bellek dörtte bire iner
+  P.forEach((p) => { const v = kartVeri[p.id] = {}; isler.push(glb(`kart2/${p.id}.glb`).then((g) => { v.g = g; }), dokuYukle(`kart2/${p.id}-renk${K}.webp`, true).then((t) => { v.renk = t; }), dokuYukle(`kart2/${p.id}-veri${K}.webp`).then((t) => { v.veri = t; }), dokuYukle(`kart2/${p.id}-akim${K}.webp`).then((t) => { v.akim = t; })); });
   const fontlar = Promise.all(['400 100px "Gochi Hand"', '800 40px "Manrope"', '700 40px "Manrope"'].map((f) => document.fonts.load(f, "alsupai ışğ")));
   await Promise.all([...isler, fontlar]); const m = await meta; P.forEach((p) => Object.assign(kartVeri[p.id], m[p.id])); return [await oda, await yazi];
 }
@@ -95,7 +97,7 @@ let raf = [], vurulan = [];
 const golgeDoku = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 128, 128); g.filter = "blur(7px)"; g.fillStyle = "#fff"; g.fillRect(25, 25, 78, 78); return new THREE.CanvasTexture(c); })();
 const PATLA = "#include <begin_vertex>\n float pt = clamp(uPatla * 1.6 - uv.x * 0.6, 0.0, 1.0); transformed.z += pt * pt * (3.0 - 2.0 * pt) * (1.0 - uv.y) * uBoy;";
 function kartKur(p, i) {
-  const v = kartVeri[p.id], u = { uPatla: { value: 0 }, uBoy: { value: .062 }, uAkim: { value: 0 }, uZaman: U.uZaman, uAc: U.uAc, akim: { value: v.akim } }, ic = new THREE.Group(), g = new THREE.Group(), malz = new Map(); let ledM = null; v.g.updateMatrixWorld(true); v.g.traverse((o) => { if (o.isMesh && !o.material.name.startsWith("kart")) u.uBoy.value = .062 / o.getWorldScale(V()).z; }); // sıkıştırılmış ağda köşeler ölçekli saklanır
+  const v = kartVeri[p.id], u = { uPatla: { value: 0 }, uBoy: { value: .062 }, uAkim: { value: 0 }, uZaman: U.uZaman, uAc: U.uAc, akim: { value: v.akim } }, ic = new THREE.Group(), g = new THREE.Group(), malz = new Map(), golgeM = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); golgeM.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float uPatla, uBoy;").replace("#include <begin_vertex>", PATLA); }; golgeM.customProgramCacheKey = () => "parcaGolge"; let ledM = null; v.g.updateMatrixWorld(true); v.g.traverse((o) => { if (o.isMesh && !o.material.name.startsWith("kart")) u.uBoy.value = .062 / o.getWorldScale(V()).z; }); // sıkıştırılmış ağda köşeler ölçekli saklanır
   ic.scale.setScalar(OLCEK); ic.add(v.g); g.add(ic);
   v.g.traverse((o) => {
     if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.userData.i = i; const ad = o.material.name;
@@ -113,6 +115,7 @@ function kartKur(p, i) {
       }
       malz.set(ad, m);
     }
+    if (!ad.startsWith("kart")) o.customDepthMaterial = golgeM; // gölge de patlayan parçayla birlikte kalkar
     o.material = malz.get(ad); if (!["kartust", "kartyan"].includes(ad)) o.frustumCulled = false;
   });
   let oled = null; if (v.oled) { const [x0, y0, x1, y1, z] = v.oled; oled = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * .9, (y1 - y0) * .9), new THREE.MeshBasicMaterial({ map: OL.t })); oled.position.set((x0 + x1) / 2, (y0 + y1) / 2, z + .00012); oled.userData = { i, z: z + .00012 }; ic.add(oled); }
@@ -158,13 +161,13 @@ function havaKur() {
 
 // ---------- kamera ----------
 let dar = false, panHedef = -.05, aktif = -1, acikDetay = -1, giris = null, W = 1, H = 1, kaliteN = 2, hazir = false;
-const AN = ["px", "py", "pz", "lx", "ly", "lz", "fov", "kay", "kayY", "bul"], kam = { ...GENIS, kay: 0, kayY: 0, bul: 0 }, hedef = { ...KOLTUK, kay: 0, kayY: 0, bul: 0 }, hiz = Object.fromEntries(AN.map((a) => [a, 0])), fare = { x: 0, y: 0, sx: 0, sy: 0, var: false };
+const AN = ["px", "py", "pz", "lx", "ly", "lz", "fov", "kay", "kayY", "bul", "yak"], kam = { ...GENIS, kay: 0, kayY: 0, bul: 0, yak: 0 }, hedef = { ...KOLTUK, kay: 0, kayY: 0, bul: 0, yak: 0 }, hiz = Object.fromEntries(AN.map((a) => [a, 0])), fare = { x: 0, y: 0, sx: 0, sy: 0, var: false };
 function hedefKur() {
   if (aktif >= 0 && raf[aktif]) {
     const r = raf[aktif], c = r.ev, d = acikDetay >= 0, ol = kis(Math.max(r.w / .2, r.h / .125), .82, 1.25) * (dar ? 1.45 : 1) * (d && !dar ? .68 : 1);
-    Object.assign(hedef, { px: c.x, py: MY + .06 + .37 * ol + (d ? .08 : 0), pz: c.z + .06 + .46 * ol, lx: c.x, ly: MY + .05 + (d ? .085 : 0), lz: c.z + .01, fov: 42, kay: dar ? 0 : d ? Math.min(290, W * .21) : 175, kayY: dar ? (d ? H * .27 : H * .16) : 0, bul: d ? .8 : 1 });
+    Object.assign(hedef, { px: c.x, py: MY + .06 + .37 * ol + (d ? .08 : 0), pz: c.z + .06 + .46 * ol, lx: c.x, ly: MY + .05 + (d ? .085 : 0), lz: c.z + .01, fov: 42, kay: dar ? 0 : d ? Math.min(290, W * .21) : 175, kayY: dar ? (d ? H * .27 : H * .16) : 0, bul: d ? .8 : 1, yak: kis((c.x + .1) / .65, 0, 1) }); // yak: lambaya yakınlık; gece göz gibi kısılır
   } else {
-    const o = W / H; Object.assign(hedef, KOLTUK, { kay: 0, kayY: 0, bul: 0 });
+    const o = W / H; Object.assign(hedef, KOLTUK, { kay: 0, kayY: 0, bul: 0, yak: 0 });
     if (dar) Object.assign(hedef, { fov: 56, px: panHedef + .1, lx: panHedef, pz: 2.3, ly: 1.08, py: 1.3 }); else if (o < 1.68) { const k = 1.68 / o; hedef.pz = .2 + 2.05 * k; hedef.py += (k - 1) * .25; }
   }
 }
@@ -203,11 +206,18 @@ let kapat = 0; const kapatPlanla = () => { clearTimeout(kapat); kapat = setTimeo
 const sonFare = { x: -1, y: -1 }, oynadi = (e) => Math.abs(e.clientX - sonFare.x) + Math.abs(e.clientY - sonFare.y) > .5;
 addEventListener("pointermove", (e) => { fare.x = e.clientX / innerWidth * 2 - 1; fare.y = 1 - e.clientY / innerHeight * 2; if (e.pointerType === "mouse") fare.var = true; }, { passive: true });
 kart.addEventListener("pointerenter", kapatIptal); kart.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && oynadi(e) && vur(e) !== aktif) kapatPlanla(); }); $("[data-x]", kart).addEventListener("click", () => ac(-1));
+// imleç karttan bilgi kutusuna giderken aradaki boşlukta kart kapanmasın: kart + kutu + geliş noktasını saran alan güvenlidir
+const gelis = { x: 0, y: 0 };
+function koridor(e) {
+  const r = raf[aktif], k = kart.getBoundingClientRect(), x = [k.left, k.right, gelis.x], y = [k.top, k.bottom, gelis.y];
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { const p = r.g.localToWorld(V(a * r.w / 2, b * r.h / 2, 0)).project(camera); x.push((p.x + 1) / 2 * W); y.push((1 - p.y) / 2 * H); }
+  return e.clientX > Math.min(...x) - 16 && e.clientX < Math.max(...x) + 16 && e.clientY > Math.min(...y) - 16 && e.clientY < Math.max(...y) + 16;
+}
 let surukle = null;
 canvas.addEventListener("pointermove", (e) => {
   if (surukle) { const dx = e.clientX - surukle.x, dy = e.clientY - surukle.y; if (Math.abs(dx) + Math.abs(dy) > 6) surukle.oynadi = true; if (acikDetay >= 0) { const r = raf[acikDetay]; r.ty = surukle.ty + dx * .008; r.tx = kis(surukle.tx + dy * .006, -1.1, .9); kirli = true; return; } if (dar && aktif < 0) { panHedef = kis(surukle.pan - dx / innerWidth * 1.3, -.75, .8); hedefKur(); kirli = true; return; } }
   if (e.pointerType !== "mouse" || giris || acikDetay >= 0 || !hazir) return; if (!oynadi(e)) return; sonFare.x = e.clientX; sonFare.y = e.clientY;
-  const i = vur(e); if (i >= 0) { kapatIptal(); if (i !== aktif) ac(i); } else if (aktif >= 0) kapatPlanla(); else canvas.style.cursor = lambaMi() ? "pointer" : "";
+  const i = vur(e); if (i >= 0) { kapatIptal(); if (i !== aktif) { gelis.x = e.clientX; gelis.y = e.clientY; ac(i); } } else if (aktif >= 0) { if (koridor(e)) kapatIptal(); else kapatPlanla(); } else canvas.style.cursor = lambaMi() ? "pointer" : "";
 });
 canvas.addEventListener("pointerdown", (e) => { if (giris) { girisBitir(); return; } const r = raf[Math.max(0, acikDetay)]; surukle = { x: e.clientX, y: e.clientY, pan: panHedef, tx: r ? r.tx : 0, ty: r ? r.ty : 0, oynadi: false }; if (acikDetay >= 0) canvas.setPointerCapture(e.pointerId); });
 addEventListener("pointercancel", () => { surukle = null; });
@@ -292,7 +302,7 @@ function kare(zaman) {
   const aralik = aktif >= 0 && acikDetay < 0 && aktif !== 1 ? 120 : kaliteN === 2 ? 32 : kaliteN === 1 ? 50 : 160; if ((!reduce && zaman - ekranSon > aralik) || oncekiAktif !== aktif) { ekranSon = zaman; oncekiAktif = aktif; if (acikDetay >= 0 && panelG) { if (panel.scrollTop < 700) gosterimCiz(panelG, acikDetay, yeniZ - panelT0, pf); } else ekranCiz(EK.g, aktif, yeniZ - ekranT0, fare); EK.t.needsUpdate = true; if (aktif === 1 || !OL.hazir) { OL.hazir = 1; oledCiz(OL.g, 512, 256, yeniZ); OL.t.needsUpdate = true; } hareket = true; }
   if (!hareket) { oncekiSurekli = false; return; } sonKare = zaman;
   kamYaz(); buhar.lookAt(camera.position.x, buhar.position.y, camera.position.z); toz.visible = !reduce && kaliteN > 0; buhar.visible = !reduce; scene.updateMatrixWorld(); kartYeri();
-  const o = aktif >= 0 ? raf[aktif].g.position : null; isleme.ciz(scene, { odak: o ? camera.position.distanceTo(o) : 1.9, bulanik: kam.bul * .95, gece: U.uGece.value, poz: ara(1.12, 1.5, U.uGece.value), zaman: reduce ? 0 : yeniZ });
+  const o = aktif >= 0 ? raf[aktif].g.position : null; isleme.ciz(scene, { odak: o ? camera.position.distanceTo(o) : 1.9, bulanik: kam.bul * .95, gece: U.uGece.value, poz: ara(1.12, 1.42 - kam.yak * .62, U.uGece.value), zaman: reduce ? 0 : yeniZ });
   if (olcum) { oS++; oMs += performance.now() - T0; if (zaman - oT > 1000) { olcum.textContent = `${GPU} | ${Math.round(oS * 1000 / (zaman - oT))} kare/sn | işlemci ${(oMs / oS).toFixed(1)} ms | kalite ${kaliteN}`; oS = oMs = 0; oT = zaman; } }
   if (surekli && oncekiSurekli) yavas = zaman - sonCizim > 45 ? yavas + 1 : Math.max(0, yavas - .5); oncekiSurekli = surekli; sonCizim = zaman; if (yavas > 14 && kaliteN > 0 && !SORGU.has("kalite")) { yavas = 0; kaliteN--; boyut(); }
 }

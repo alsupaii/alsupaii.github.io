@@ -3,5 +3,6 @@ alsupai masa sahnesi - kullanilan kaynaklar
 three.js r186 - MIT lisansi - https://threejs.org
 meshoptimizer decoder - MIT lisansi - https://github.com/zeux/meshoptimizer
 Lamba, saksi bitkisi, defter, kalemler, tornavida, pense, siva ve ahsap dokulari - Poly Haven - CC0 - https://polyhaven.com
-Kart parcalarinin 3B modelleri - KiCad kutuphanesi - CC-BY-SA 4.0 (tasarim istisnasi ile) - https://www.kicad.org/libraries/license/
+Kart parcalarinin cogunun 3B modeli - KiCad kutuphanesi - CC-BY-SA 4.0 (tasarim istisnasi ile) - https://www.kicad.org/libraries/license/
+NILM kartindaki ESP32-S3 gelistirme karti - parca sitesinden alinan STEP modeli, sadelestirildi; akim trafosu - kendi cizimim
 Gochi Hand, Manrope - SIL Open Font License 1.1
