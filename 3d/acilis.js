@@ -1,6 +1,6 @@
 // Sahneyi yükler. WebGL yoksa ya da bir dosya gelmezse ziyaretçi yükleme ekranında kalmaz: projeler düz sayfa olarak açılır.
-import { P } from "./projeler.js?v=e9d3d7f0";
-import { DETAY } from "./detay.js?v=e9d3d7f0";
+import { P } from "./projeler.js?v=c3179c6d";
+import { DETAY } from "./detay.js?v=c3179c6d";
 const yuk = document.querySelector("[data-yuk]"); let listede = false;
 function listeAc() {
   if (listede) return; listede = true; const el = (e, m, s) => { const x = document.createElement(e); if (m) x.textContent = m; if (s) x.className = s; return x; };
@@ -9,4 +9,4 @@ function listeAc() {
   document.body.append(ana); document.body.classList.add("yedek", "acildi"); yuk.classList.add("bitti"); if (location.hash) { const h = document.getElementById(location.hash.slice(1)); if (h) h.scrollIntoView(); }
 }
 const sure = setTimeout(() => { const d = document.createElement("button"); d.type = "button"; d.textContent = "Beklemeden listeye geç"; d.addEventListener("click", listeAc); yuk.append(d); }, 12000);
-import("./sahne.js?v=e9d3d7f0").then(() => clearTimeout(sure), (e) => { clearTimeout(sure); console.error(e); listeAc(); });
+import("./sahne.js?v=c3179c6d").then(() => clearTimeout(sure), (e) => { clearTimeout(sure); console.error(e); listeAc(); });

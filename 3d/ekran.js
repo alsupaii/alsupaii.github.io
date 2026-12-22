@@ -1,6 +1,6 @@
 // 32" ekranın canlı içeriği: solda proje dosyası, sağda o projenin çalışan küçük gösterimi.
 // Gösterimler örnek veriyle çizilir; ekranda "örnek" yazar.
-import { P } from "./projeler.js?v=e9d3d7f0";
+import { P } from "./projeler.js?v=c3179c6d";
 export const EN = 1280, BOY = 720;
 const R = { zemin: "#17150f", ust: "#211d15", cizgi: "#3a3325", soluk: "#8f8064", yazi: "#e6dcc6", altin: "#e0a53a", yesil: "#b5c47e", kiremit: "#c9743c", petrol: "#5fa3a0" };
 const MONO = 'Consolas, "SF Mono", Menlo, monospace', X0 = 640, Y0 = 92, W = 592, H = 560;

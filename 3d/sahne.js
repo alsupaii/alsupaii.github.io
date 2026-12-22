@@ -5,10 +5,10 @@ import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/addons/GLTFLoader.js";
 import { HDRLoader } from "./vendor/addons/HDRLoader.js";
 import { MeshoptDecoder } from "./vendor/addons/meshopt_decoder.module.js";
-import { islemeKur } from "./isleme.js?v=e9d3d7f0";
-import { ekranCiz, oledCiz, gosterimCiz, EN, BOY } from "./ekran.js?v=e9d3d7f0";
-import { P } from "./projeler.js?v=e9d3d7f0";
-import { DETAY } from "./detay.js?v=e9d3d7f0";
+import { islemeKur } from "./isleme.js?v=c3179c6d";
+import { ekranCiz, oledCiz, gosterimCiz, EN, BOY } from "./ekran.js?v=c3179c6d";
+import { P } from "./projeler.js?v=c3179c6d";
+import { DETAY } from "./detay.js?v=c3179c6d";
 
 const SORGU = new URLSearchParams(location.search), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, dokunmatik = matchMedia("(pointer: coarse)").matches;
 const $ = (s, k) => (k || document).querySelector(s), kis = THREE.MathUtils.clamp, ara = THREE.MathUtils.lerp, yum = (t) => t * t * (3 - 2 * t), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -56,12 +56,12 @@ const ISIK = { gunduz: {}, gece: {} }, ORTAM = {}, kartVeri = {};
 async function yukle() {
   const isler = [];
   for (const m of ["gunduz", "gece"]) {
-    for (const g of ["oda", "masa", "esya"]) isler.push(dokuYukle(`oda/isik-${m}-${g}.webp?v=e9d3d7f0`).then((t) => { t.anisotropy = 4; ISIK[m][g] = t; }));
-    isler.push(say(hl.loadAsync(`oda/ortam-${m}.hdr?v=e9d3d7f0`)).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); ORTAM[m] = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); }));
+    for (const g of ["oda", "masa", "esya"]) isler.push(dokuYukle(`oda/isik-${m}-${g}.webp?v=c3179c6d`).then((t) => { t.anisotropy = 4; ISIK[m][g] = t; }));
+    isler.push(say(hl.loadAsync(`oda/ortam-${m}.hdr?v=c3179c6d`)).then((t) => { t.mapping = THREE.EquirectangularReflectionMapping; const p = new THREE.PMREMGenerator(renderer); ORTAM[m] = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); }));
   }
-  const oda = glb("oda/oda.glb?v=e9d3d7f0"), yazi = dokuYukle("oda/yazi.webp?v=e9d3d7f0", false, true), meta = fetch("kart2/kartlar.json?v=e9d3d7f0").then((r) => r.json());
+  const oda = glb("oda/oda.glb?v=c3179c6d"), yazi = dokuYukle("oda/yazi.webp?v=c3179c6d", false, true), meta = fetch("kart2/kartlar.json?v=c3179c6d").then((r) => r.json());
   const K = dokunmatik ? "-k" : ""; // telefonda yarım boy doku: bellek dörtte bire iner
-  P.forEach((p) => { const v = kartVeri[p.id] = {}; isler.push(glb(`kart2/${p.id}.glb?v=e9d3d7f0`).then((g) => { v.g = g; }), dokuYukle(`kart2/${p.id}-renk${K}.webp?v=e9d3d7f0`, true).then((t) => { v.renk = t; }), dokuYukle(`kart2/${p.id}-veri${K}.webp?v=e9d3d7f0`).then((t) => { v.veri = t; }), dokuYukle(`kart2/${p.id}-akim${K}.webp?v=e9d3d7f0`).then((t) => { v.akim = t; })); });
+  P.forEach((p) => { const v = kartVeri[p.id] = {}; isler.push(glb(`kart2/${p.id}.glb?v=c3179c6d`).then((g) => { v.g = g; }), dokuYukle(`kart2/${p.id}-renk${K}.webp?v=c3179c6d`, true).then((t) => { v.renk = t; }), dokuYukle(`kart2/${p.id}-veri${K}.webp?v=c3179c6d`).then((t) => { v.veri = t; }), dokuYukle(`kart2/${p.id}-akim${K}.webp?v=c3179c6d`).then((t) => { v.akim = t; })); });
   const fontlar = Promise.all(['400 100px "Gochi Hand"', '800 40px "Manrope"', '700 40px "Manrope"'].map((f) => document.fonts.load(f, "alsupai ışğ")));
   await Promise.all([...isler, fontlar]); const m = await meta; P.forEach((p) => Object.assign(kartVeri[p.id], m[p.id])); return [await oda, await yazi];
 }
